@@ -177,6 +177,14 @@ class TempleInformationAgent(BaseAgent):
                     cat = matched_cats[0]
             if cat:
                 parent_text = self.rag_tool.retrieve_category(primary_temple, cat)
+                if not parent_text:
+                    raw_data = self.rag_tool.get_temple_raw_data(primary_temple, cat)
+                    if raw_data:
+                        import json
+                        if isinstance(raw_data, (dict, list)):
+                            parent_text = json.dumps(raw_data, indent=2, ensure_ascii=False)
+                        else:
+                            parent_text = str(raw_data)
                 if parent_text:
                     answer_text = f"### {primary_temple} — {cat.replace('_', ' ').title()}\n\n{parent_text.strip()}"
                     srcs = self.rag_tool.get_source_files(primary_temple, cat)
