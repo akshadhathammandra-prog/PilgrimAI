@@ -33,9 +33,9 @@ class AgentRouter:
 
         # Itinerary and trip planning regex triggers
         self.itinerary_triggers = [
-            r"\b(itinerary|trip|tour|travel\s+plan|visit\s+plan|pilgrimage\s+plan)\b",
-            r"\b(plan\s+(a\s+|my\s+|our\s+|the\s+)?(visit|trip|tour|itinerary))\b",
-            r"\b(\d+\s*[-_ ]?day(s)?\s+(trip|tour|itinerary|plan|visit))\b",
+            r"\b(itinerary|trip|tour|travel\s+plan|visit\s+plan|pilgrimage\s+plan|pilgrimage)\b",
+            r"\b(plan\s+(a\s+|my\s+|our\s+|the\s+)?(\d+\s*[-_ ]?day(s)?\s+)?(visit|trip|tour|itinerary|pilgrimage))\b",
+            r"\b(\d+\s*[-_ ]?day(s)?\s+(trip|tour|itinerary|plan|visit|pilgrimage))\b",
             r"\b(day\s*1|day\s*2|day\s*3)\b",
             r"\b(how\s+to\s+visit\s+(both|multiple|all))\b",
             r"\b(route\s+(.+?\s+)?(from|to|between))\b",
