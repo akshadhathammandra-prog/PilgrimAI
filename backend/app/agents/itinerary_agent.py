@@ -345,6 +345,15 @@ class ItineraryPlanningAgent(BaseAgent):
                 if "dedicated to lord shiva" in ans_lower and "basara" in ans_lower:
                     reasons.append("Basara incorrectly claimed as dedicated to Lord Shiva.")
 
+            # Universal check: if an affirmative dedication asserts a deity completely conflicting with presiding deity
+            for wrong_d in ["lord shiva", "lord hanuman", "lord vishnu", "goddess saraswathi", "lord narasimha"]:
+                if wrong_d in ans_lower:
+                    pattern = rf"\b{re.escape(t_name)}\b[^\n\.\,\;]*dedicated\s+to\s+{wrong_d}"
+                    if re.search(pattern, ans_lower):
+                        keyword = wrong_d.split()[-1]
+                        if presiding and keyword not in presiding:
+                            reasons.append(f"{temple} incorrectly claimed as dedicated to {wrong_d} (actual deity: {identity.get('presiding_deity')}).")
+
         # 3. Unrequested Duplication / Looping Check
         if skeleton.get("num_days", 1) >= 2 and len(temples) >= 2:
             # If Day 1 is Basara and Day 2 is Dharmapuri, check that Day 2 does not repeat Day 1's morning darshan
@@ -571,12 +580,12 @@ class ItineraryPlanningAgent(BaseAgent):
         fallback_used = False
 
         if error or not answer_text:
-            if error and ("Ollama" in error or "Connection" in error):
-                answer_text = "⚠️ **Ollama Connection Error**: Local Ollama is not running. Please start Ollama locally."
-            else:
-                logger.warning("LLM generation failed or returned empty. Using deterministic fallback.")
-                answer_text = self._build_deterministic_fallback(temples, temple_identities, skeleton, raw_data_map)
-                fallback_used = True
+            logger.warning(
+                f"LLM generation failed, connection error, or returned empty: '{error}'. "
+                "Triggering deterministic grounded fallback."
+            )
+            answer_text = self._build_deterministic_fallback(temples, temple_identities, skeleton, raw_data_map)
+            fallback_used = True
         else:
             # 6. Post-Generation Grounding & Hallucination Validation
             validation_passed, validation_errors = self._validate_itinerary(

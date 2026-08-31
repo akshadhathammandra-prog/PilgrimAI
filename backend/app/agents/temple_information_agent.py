@@ -167,6 +167,23 @@ class TempleInformationAgent(BaseAgent):
         if not primary_temple and sources:
             primary_temple = sources[0].split("/")[0].capitalize()
 
+        # Resilient offline fallback if local LLM is down or encounters an error
+        if ("Ollama Connection Error" in answer_text or answer_text == DEFAULT_REFUSAL_MESSAGE) and primary_temple:
+            cat = categories[0] if categories else None
+            if not cat:
+                from app.rag.category_registry import category_registry
+                matched_cats = category_registry.match_categories(cleaned_question)
+                if matched_cats:
+                    cat = matched_cats[0]
+            if cat:
+                parent_text = self.rag_tool.retrieve_category(primary_temple, cat)
+                if parent_text:
+                    answer_text = f"### {primary_temple} — {cat.replace('_', ' ').title()}\n\n{parent_text.strip()}"
+                    srcs = self.rag_tool.get_source_files(primary_temple, cat)
+                    if srcs:
+                        sources = srcs
+                    confidence_score = 10.0
+
         return {
             "answer": answer_text,
             "sources": sources,

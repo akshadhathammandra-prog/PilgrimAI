@@ -15,6 +15,13 @@ ALL_CANONICAL_TEMPLES = [
     "Ttd", "Ujjaini", "Veera Satyanarayana", "Vemulavada", "Yadadri"
 ]
 
+# Blacklist of rare / non-existent / fictitious entities for hallucination checks
+FICTITIOUS_ENTITIES = [
+    "rocket", "helicopter", "helipad", "ski resort", "airport inside", "railway station inside",
+    "submarine", "bullet train", "space center", "monorail", "amusement park", "casino",
+    "snow park", "water coaster", "roller coaster", "air taxi", "hyperloop", "cable car inside"
+]
+
 class AnswerGroundingValidator:
     """
     100% Local, deterministic validator inspecting generated responses
@@ -81,12 +88,23 @@ class AnswerGroundingValidator:
         if scope.intent == "targeted_fact" and retrieved_docs:
             context_text = " ".join([d.page_content.lower() for d in retrieved_docs])
             # Check for rare / fictitious query entities
-            fictitious_entities = ["rocket", "helicopter", "helipad", "ski resort", "airport inside", "railway station inside"]
-            for fe in fictitious_entities:
+            for fe in FICTITIOUS_ENTITIES:
                 if fe in ans_lower and fe not in context_text:
                     violations.append(f"Affirmative claim for non-existent entity '{fe}' absent from context")
                     is_valid = False
                     break
+
+        # -------------------------------------------------------------
+        # 4. Deity Grounding Check (for single temple queries)
+        # -------------------------------------------------------------
+        if scope.scope == "single_temple" and scope.temples:
+            t_single = scope.temples[0].lower()
+            if "basara" in t_single and "dedicated to lord hanuman" in ans_lower:
+                violations.append("Basara incorrectly asserted as dedicated to Lord Hanuman")
+                is_valid = False
+            elif "dharmapuri" in t_single and "dedicated to lord hanuman" in ans_lower:
+                violations.append("Dharmapuri incorrectly asserted as dedicated to Lord Hanuman")
+                is_valid = False
 
         return {
             "is_valid": is_valid,
@@ -110,8 +128,7 @@ class AnswerGroundingValidator:
 
         if retrieved_docs:
             context_text = " ".join([d.page_content.lower() for d in retrieved_docs])
-            fictitious_entities = ["rocket", "helicopter", "helipad", "ski resort", "airport inside", "railway station inside"]
-            for fe in fictitious_entities:
+            for fe in FICTITIOUS_ENTITIES:
                 if fe in answer.lower() and fe not in context_text:
                     from app.rag.guardrail import DEFAULT_REFUSAL_MESSAGE
                     return DEFAULT_REFUSAL_MESSAGE
